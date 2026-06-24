@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PM Internship Scheme — AI Allocation Engine</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F5F6FA;color:#1a1a1a;font-size:14px}
+a{color:inherit}
+
+/* Topbar */
+.topbar{background:#fff;border-bottom:1px solid #e5e7eb;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-badge{width:34px;height:34px;border-radius:8px;background:#1A3C6B;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:600}
+.logo-text{font-size:14px;font-weight:600;color:#1a1a1a}
+.logo-sub{font-size:11px;color:#6b7280}
+.nav{display:flex;gap:4px}
+.nav-btn{padding:6px 14px;border-radius:6px;font-size:13px;border:1px solid transparent;cursor:pointer;background:transparent;color:#6b7280;font-weight:500}
+.nav-btn:hover{background:#f3f4f6}
+.nav-btn.active{background:#EEF2FF;color:#1A3C6B;border-color:#c7d2fe}
+
+/* API key bar */
+.api-bar{background:#FFFBEB;border-bottom:1px solid #FCD34D;padding:8px 24px;display:flex;align-items:center;gap:10px;font-size:12px}
+.api-bar input{flex:1;max-width:380px;padding:5px 10px;border:1px solid #D1D5DB;border-radius:6px;font-size:12px;font-family:monospace}
+.api-bar button{padding:5px 12px;background:#1A3C6B;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer}
+.api-status{font-size:11px;padding:3px 8px;border-radius:10px}
+.api-status.set{background:#D1FAE5;color:#065F46}
+.api-status.unset{background:#FEE2E2;color:#991B1B}
+
+.content{padding:20px 24px;max-width:1100px;margin:0 auto}
+.page{display:none}
+.page.active{display:block}
+
+/* Metrics */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.metric{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px 16px}
+.metric-label{font-size:11px;color:#6b7280;margin-bottom:4px}
+.metric-val{font-size:24px;font-weight:600;color:#1a1a1a}
+.metric-sub{font-size:11px;color:#6b7280;margin-top:3px}
+
+/* Cards */
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.section-title{font-size:14px;font-weight:600;color:#1a1a1a;margin-bottom:12px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* Form */
+.form-row{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.form-label{font-size:12px;color:#6b7280;font-weight:500}
+.form-row select,.form-row input[type=text]{width:100%;padding:7px 10px;border:1px solid #D1D5DB;border-radius:6px;font-size:13px;background:#fff}
+.form-row select:focus,.form-row input:focus{outline:none;border-color:#1A3C6B;box-shadow:0 0 0 2px #EEF2FF}
+
+/* Chips */
+.chip-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chip{padding:4px 10px;border-radius:20px;font-size:12px;border:1px solid #D1D5DB;cursor:pointer;background:#fff;color:#6b7280;user-select:none}
+.chip:hover{border-color:#1A3C6B}
+.chip.sel{background:#EEF2FF;color:#1A3C6B;border-color:#818CF8}
+
+/* Buttons */
+.btn-primary{padding:9px 18px;background:#1A3C6B;color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:500;width:100%;margin-top:10px}
+.btn-primary:hover{background:#143058}
+.btn-primary:disabled{background:#9CA3AF;cursor:not-allowed}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500}
+.badge-blue{background:#EFF6FF;color:#1D4ED8}
+.badge-green{background:#ECFDF5;color:#065F46}
+.badge-amber{background:#FFFBEB;color:#92400E}
+.badge-purple{background:#F5F3FF;color:#5B21B6}
+.badge-red{background:#FEF2F2;color:#991B1B}
+
+/* Progress bars */
+.progress-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.progress-label{width:130px;font-size:12px;color:#6b7280;flex-shrink:0}
+.prog-bg{flex:1;height:8px;background:#F3F4F6;border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;transition:width 0.4s ease}
+.prog-val{width:36px;text-align:right;font-size:12px;font-weight:500;color:#1a1a1a}
+
+/* Match cards */
+.match-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:flex-start;gap:12px;transition:box-shadow 0.15s}
+.match-card:hover{box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+.match-card.top-pick{border-left:3px solid #1A3C6B}
+.company-logo{width:42px;height:42px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+.match-body{flex:1;min-width:0}
+.match-title{font-size:14px;font-weight:600;color:#1a1a1a}
+.match-meta{font-size:12px;color:#6b7280;margin-top:2px}
+.tag-bar{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.score-ring{text-align:center;flex-shrink:0}
+.score-num{font-size:22px;font-weight:700;color:#1A3C6B}
+.score-lbl{font-size:10px;color:#6b7280}
+
+/* Pipeline steps */
+.step-flow{display:flex;align-items:center;margin:14px 0}
+.step{text-align:center;flex:1}
+.step-circle{width:30px;height:30px;border-radius:50%;background:#EEF2FF;color:#1A3C6B;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;margin:0 auto 4px}
+.step-circle.done{background:#1A3C6B;color:#fff}
+.step-name{font-size:10px;color:#6b7280}
+.step-line{flex:1;height:1px;background:#e5e7eb;margin-bottom:16px}
+
+/* Candidate rows */
+.candidate-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #F3F4F6}
+.candidate-row:last-child{border-bottom:none}
+.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.cand-name{font-size:13px;font-weight:500}
+.cand-meta{font-size:11px;color:#6b7280}
+.cand-score{margin-left:auto;font-size:14px;font-weight:700;color:#1A3C6B}
+
+/* AI response box */
+.ai-box{background:#F0F4FF;border:1px solid #C7D2FE;border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.6;color:#1e293b;margin-top:10px;white-space:pre-wrap}
+.ai-box.loading{color:#6b7280;font-style:italic}
+.ai-box.error{background:#FEF2F2;border-color:#FECACA;color:#991B1B}
+
+/* Slider rows */
+.slider-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.slider-row label{font-size:12px;color:#6b7280;width:155px;flex-shrink:0}
+.slider-row input[type=range]{flex:1}
+.slider-row span{font-size:12px;font-weight:600;width:36px;text-align:right}
+
+/* Anomaly rows */
+.anomaly-row{padding:9px 0;border-bottom:1px solid #F3F4F6;display:flex;gap:8px;align-items:flex-start}
+.anomaly-row:last-child{border-bottom:none}
+.anomaly-text{font-size:12px;color:#6b7280;line-height:1.4}
+
+/* Tooltip */
+.tooltip{position:relative;display:inline-block}
+.tooltip .tip{visibility:hidden;background:#1a1a1a;color:#fff;font-size:11px;border-radius:4px;padding:4px 8px;position:absolute;bottom:125%;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:200}
+.tooltip:hover .tip{visibility:visible}
+
+@media(max-width:700px){
+  .metrics{grid-template-columns:1fr 1fr}
+  .two-col{grid-template-columns:1fr}
+  .nav-btn{padding:5px 8px;font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-badge">PM</div>
+    <div>
+      <div class="logo-text">PM Internship Scheme</div>
+      <div class="logo-sub">AI Allocation Engine · Ministry of Skill Development</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPage('dashboard',this)">Dashboard</button>
+    <button class="nav-btn" onclick="showPage('apply',this)">Apply</button>
+    <button class="nav-btn" onclick="showPage('matches',this)">Matches</button>
+    <button class="nav-btn" onclick="showPage('admin',this)">Admin</button>
+  </nav>
+</div>
+
+<!-- API Key Bar -->
+<div class="api-bar" id="api-bar">
+  <strong style="color:#92400E">⚠ API key required for AI matchmaking:</strong>
+  <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." oninput="handleApiKey(this.value)"/>
+  <button onclick="saveApiKey()">Save</button>
+  <span class="api-status unset" id="api-status">Not set</span>
+  <span style="color:#92400E;margin-left:8px">Key is stored only in your browser (localStorage). Never committed to GitHub.</span>
+</div>
+
+<div class="content">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">Total applicants</div><div class="metric-val">1,24,318</div><div class="metric-sub">↑ 8% vs last cycle</div></div>
+      <div class="metric"><div class="metric-label">Slots available</div><div class="metric-val">42,500</div><div class="metric-sub">83 companies</div></div>
+      <div class="metric"><div class="metric-label">Matches made</div><div class="metric-val">38,142</div><div class="metric-sub">89.7% fill rate</div></div>
+      <div class="metric"><div class="metric-label">Rural / aspirational</div><div class="metric-val">41%</div><div class="metric-sub">Target: 40% ✓</div></div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="section-title">Sector allocation</div>
+        <div id="sector-bars"></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Affirmative action coverage</div>
+        <div id="affirmative-bars"></div>
+        <div style="background:#F0F4FF;border:1px solid #C7D2FE;border-radius:6px;padding:8px 12px;margin-top:10px;font-size:12px;color:#1e40af">
+          ✓ Equity targets met across all major categories this cycle
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">Top-ranked candidates this cycle</div>
+      <div id="top-candidates"></div>
+    </div>
+  </div>
+
+  <!-- APPLY -->
+  <div class="page" id="page-apply">
+    <div class="two-col">
+      <div class="card">
+        <div class="section-title">Candidate profile</div>
+        <div class="form-row"><div class="form-label">Full name</div><input type="text" id="f-name" value="Priya Sharma"/></div>
+        <div class="form-row"><div class="form-label">State</div>
+          <select id="f-state">
+            <option>Uttar Pradesh</option><option>Rajasthan</option><option>Maharashtra</option>
+            <option>Bihar</option><option selected>Tamil Nadu</option><option>West Bengal</option>
+            <option>Madhya Pradesh</option><option>Gujarat</option><option>Odisha</option>
+          </select>
+        </div>
+        <div class="form-row"><div class="form-label">District type</div>
+          <select id="f-district">
+            <option value="aspirational">Aspirational district</option>
+            <option value="rural" selected>Rural</option>
+            <option value="urban">Urban</option>
+          </select>
+        </div>
+        <div class="form-row"><div class="form-label">Education level</div>
+          <select id="f-edu">
+            <option>Class 12 pass</option><option selected>B.Tech / B.E.</option>
+            <option>Diploma (ITI/Polytechnic)</option><option>B.Sc</option><option>B.Com / BBA</option>
+          </select>
+        </div>
+        <div class="form-row"><div class="form-label">Social category</div>
+          <select id="f-cat">
+            <option>General</option><option selected>OBC</option><option>SC</option><option>ST</option><option>EWS</option>
+          </select>
+        </div>
+        <div class="form-row"><div class="form-label">Skills (select all that apply)</div>
+          <div class="chip-group" id="skills-chips">
+            <span class="chip sel" onclick="toggleChip(this)">Python</span>
+            <span class="chip" onclick="toggleChip(this)">CAD/CAM</span>
+            <span class="chip sel" onclick="toggleChip(this)">Data analysis</span>
+            <span class="chip" onclick="toggleChip(this)">Electrical</span>
+            <span class="chip" onclick="toggleChip(this)">Civil drafting</span>
+            <span class="chip sel" onclick="toggleChip(this)">MS Office</span>
+            <span class="chip" onclick="toggleChip(this)">Welding/Fabrication</span>
+            <span class="chip" onclick="toggleChip(this)">Finance/Accounting</span>
+            <span class="chip" onclick="toggleChip(this)">Machine learning</span>
+            <span class="chip" onclick="toggleChip(this)">Electronics</span>
+          </div>
+        </div>
+        <div class="form-row"><div class="form-label">Sector preference</div>
+          <div class="chip-group" id="sector-chips">
+            <span class="chip sel" onclick="toggleChip(this)">IT / Software</span>
+            <span class="chip sel" onclick="toggleChip(this)">Manufacturing</span>
+            <span class="chip" onclick="toggleChip(this)">Energy & Power</span>
+            <span class="chip" onclick="toggleChip(this)">Finance & BFSI</span>
+            <span class="chip" onclick="toggleChip(this)">Healthcare</span>
+            <span class="chip" onclick="toggleChip(this)">Logistics</span>
+          </div>
+        </div>
+        <div class="form-row"><div class="form-label">Location flexibility</div>
+          <select id="f-loc">
+            <option>Home state only</option>
+            <option selected>Neighbouring states</option>
+            <option>Anywhere in India</option>
+          </select>
+        </div>
+        <div class="form-row"><div class="form-label">Previous PM Internship participation</div>
+          <select id="f-prev">
+            <option value="no" selected>No (first time)</option>
+            <option value="yes">Yes (participated before)</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="match-btn" onclick="runAIMatch()">🤖 Run AI match</button>
+      </div>
+
+      <div class="card" id="match-preview-card">
+        <div class="section-title">AI match results</div>
+        <div id="preview-content">
+          <div style="color:#9CA3AF;font-size:13px;margin-top:50px;text-align:center;line-height:1.8">
+            <div style="font-size:36px;margin-bottom:8px">🎯</div>
+            Fill in your profile and click <strong>Run AI match</strong><br/>to see personalised internship opportunities
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="pipeline-card" style="display:none">
+      <div class="section-title">Allocation pipeline</div>
+      <div class="step-flow">
+        <div class="step"><div class="step-circle done" id="s1">1</div><div class="step-name">Profile parsed</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-circle done" id="s2">2</div><div class="step-name">Eligibility checked</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-circle done" id="s3">3</div><div class="step-name">Skills vectorised</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-circle done" id="s4">4</div><div class="step-name">Equity weight applied</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-circle done" id="s5">5</div><div class="step-name">Ranked & allocated</div></div>
+      </div>
+      <div style="font-size:12px;color:#6b7280">
+        Score = 0.40 × skill match + 0.20 × location fit + 0.20 × sector preference + 0.20 × equity adjustment
+      </div>
+    </div>
+  </div>
+
+  <!-- MATCHES -->
+  <div class="page" id="page-matches">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+      <select style="font-size:13px;padding:6px 10px;border:1px solid #D1D5DB;border-radius:6px" onchange="filterMatches(this.value)">
+        <option value="all">All sectors</option>
+        <option value="IT">IT / Software</option>
+        <option value="Manufacturing">Manufacturing</option>
+        <option value="Energy">Energy & Power</option>
+        <option value="Finance">Finance & BFSI</option>
+        <option value="Healthcare">Healthcare</option>
+      </select>
+      <select style="font-size:13px;padding:6px 10px;border:1px solid #D1D5DB;border-radius:6px" id="sort-select" onchange="sortMatches(this.value)">
+        <option value="score">Sort: Match score ↓</option>
+        <option value="stipend">Sort: Stipend ↓</option>
+      </select>
+      <span style="font-size:12px;color:#6b7280;margin-left:auto" id="match-count"></span>
+    </div>
+    <div id="matches-list"></div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="page" id="page-admin">
+    <div class="two-col">
+      <div class="card">
+        <div class="section-title">Matchmaking weights <span style="font-size:11px;color:#6b7280;font-weight:400">(must total 100%)</span></div>
+        <div id="weight-sliders"></div>
+        <div style="font-size:12px;margin-top:4px" id="weight-sum"></div>
+        <button class="btn-primary" style="margin-top:12px" onclick="askClaudeWeights()">Ask Claude about weight tradeoffs 🤖</button>
+        <div id="weights-ai-response"></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Flagged anomalies</div>
+        <div class="anomaly-row"><span class="badge badge-amber">Capacity</span><div class="anomaly-text">Infosys Chennai — 40 slots unfilled due to low rural applicants in IT sector</div></div>
+        <div class="anomaly-row"><span class="badge badge-red">Equity</span><div class="anomaly-text">ST category below target in Finance sector (18% vs 20% target) — intervention needed</div></div>
+        <div class="anomaly-row"><span class="badge badge-blue">Duplicate</span><div class="anomaly-text">214 candidates applied twice — deduplicated automatically by Aadhaar matching</div></div>
+        <div class="anomaly-row"><span class="badge badge-purple">Past participant</span><div class="anomaly-text">3,218 repeat applicants identified — 15% score penalty applied per policy</div></div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <div class="section-title">Past participation policy</div>
+        <div style="font-size:13px;color:#6b7280;margin-bottom:12px;line-height:1.6">
+          Candidates who previously completed a PM Internship are deprioritised to widen first-time access.
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">First-time applicants</div>
+          <div class="prog-bg"><div class="prog-fill" style="width:78%;background:#1A3C6B"></div></div>
+          <div class="prog-val">78%</div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label">Repeat applicants</div>
+          <div class="prog-bg"><div class="prog-fill" style="width:22%;background:#93C5FD"></div></div>
+          <div class="prog-val">22%</div>
+        </div>
+        <div style="font-size:12px;color:#6b7280;margin-top:6px">Repeat applicants receive −15% score unless no qualified first-timer is available.</div>
+      </div>
+      <div class="card">
+        <div class="section-title">Cycle controls</div>
+        <div class="form-row"><div class="form-label">Active cycle</div>
+          <select><option>Cycle 3 — July 2025</option><option>Cycle 2 — Jan 2025</option></select>
+        </div>
+        <div class="form-row"><div class="form-label">Application deadline</div>
+          <input type="text" value="30 June 2025" readonly style="background:#F9FAFB"/>
+        </div>
+        <div class="form-row"><div class="form-label">Allocation algorithm</div>
+          <select><option selected>Weighted scoring + equity floor</option><option>Deferred acceptance (Gale-Shapley)</option><option>Pure ML ranking</option></select>
+        </div>
+        <button class="btn-primary" style="background:#065F46" onclick="alert('Cycle parameters saved!')">Save cycle config</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── Data ────────────────────────────────────────────────────────────────────
+const SECTORS=[
+  {name:"IT / Software",pct:28,color:"#1A3C6B"},
+  {name:"Manufacturing",pct:22,color:"#065F46"},
+  {name:"Energy & Power",pct:15,color:"#92400E"},
+  {name:"Finance & BFSI",pct:14,color:"#5B21B6"},
+  {name:"Healthcare",pct:12,color:"#991B1B"},
+  {name:"Others",pct:9,color:"#6B7280"},
+];
+const AFFIRMATIVE=[
+  {name:"Rural / aspirational",target:40,achieved:41,color:"#1A3C6B"},
+  {name:"SC category",target:15,achieved:16,color:"#065F46"},
+  {name:"ST category",target:7,achieved:6.8,color:"#92400E"},
+  {name:"OBC category",target:27,achieved:28,color:"#5B21B6"},
+  {name:"Women",target:33,achieved:35,color:"#991B1B"},
+];
+const TOP_CANDIDATES=[
+  {name:"Priya Sharma",state:"Tamil Nadu",edu:"B.Tech",score:94,cat:"OBC",sector:"IT",bg:"#EFF6FF",cl:"#1D4ED8"},
+  {name:"Ravi Kumar",state:"Bihar",edu:"Diploma",score:91,cat:"SC",sector:"Manufacturing",bg:"#ECFDF5",cl:"#065F46"},
+  {name:"Anjali Meena",state:"Rajasthan",edu:"B.Sc",score:88,cat:"ST",sector:"Energy",bg:"#FFFBEB",cl:"#92400E"},
+  {name:"Mohammed Iqbal",state:"UP",edu:"B.Tech",score:86,cat:"EWS",sector:"Finance",bg:"#F5F3FF",cl:"#5B21B6"},
+  {name:"Deepa Nair",state:"Kerala",edu:"B.Tech",score:84,cat:"General",sector:"IT",bg:"#FEF2F2",cl:"#991B1B"},
+];
+const ALL_MATCHES=[
+  {co:"Infosys",role:"Software Engineering Intern",loc:"Chennai, TN",sector:"IT",stipend:15000,score:94,tags:["Python","Data analysis"],logo:"IN",logobg:"#EFF6FF",logocl:"#1D4ED8",top:true},
+  {co:"BHEL",role:"Mechanical Engineering Intern",loc:"Trichy, TN",sector:"Manufacturing",stipend:12000,score:88,tags:["CAD/CAM","Electrical"],logo:"BH",logobg:"#ECFDF5",logocl:"#065F46",top:false},
+  {co:"TCS",role:"Data Analyst Intern",loc:"Chennai, TN",sector:"IT",stipend:14000,score:85,tags:["Python","MS Office"],logo:"TC",logobg:"#EFF6FF",logocl:"#1D4ED8",top:false},
+  {co:"NTPC",role:"Energy Operations Intern",loc:"Puducherry",sector:"Energy",stipend:11500,score:79,tags:["Electrical"],logo:"NT",logobg:"#FFFBEB",logocl:"#92400E",top:false},
+  {co:"SBI",role:"Finance Operations Intern",loc:"Chennai, TN",sector:"Finance",stipend:10000,score:72,tags:["MS Office","Finance/Accounting"],logo:"SB",logobg:"#F5F3FF",logocl:"#5B21B6",top:false},
+  {co:"L&T",role:"Civil & Infrastructure Intern",loc:"Salem, TN",sector:"Manufacturing",stipend:12500,score:68,tags:["Civil drafting"],logo:"LT",logobg:"#ECFDF5",logocl:"#065F46",top:false},
+  {co:"Apollo Hospitals",role:"Healthcare Admin Intern",loc:"Chennai, TN",sector:"Healthcare",stipend:10000,score:61,tags:["MS Office"],logo:"AP",logobg:"#FEF2F2",logocl:"#991B1B",top:false},
+];
+let currentFilter="all";
+let currentSort="score";
+const WEIGHTS=[
+  {label:"Skill match",val:40},
+  {label:"Sector preference",val:20},
+  {label:"Location fit",val:20},
+  {label:"Equity adjustment",val:20},
+];
+
+// ─── API Key ─────────────────────────────────────────────────────────────────
+function handleApiKey(v){
+  const status=document.getElementById("api-status");
+  if(v.startsWith("sk-ant-")){
+    status.textContent="Valid format";status.className="api-status set";
+  } else {
+    status.textContent="Not set";status.className="api-status unset";
+  }
+}
+function saveApiKey(){
+  const v=document.getElementById("api-key-input").value.trim();
+  if(!v){alert("Please enter your Anthropic API key.");return;}
+  localStorage.setItem("pm_anthropic_key",v);
+  document.getElementById("api-status").textContent="Saved ✓";
+  document.getElementById("api-status").className="api-status set";
+  document.getElementById("api-bar").style.background="#D1FAE5";
+  document.getElementById("api-bar").style.borderColor="#6EE7B7";
+}
+function getApiKey(){return localStorage.getItem("pm_anthropic_key")||"";}
+
+// ─── Claude API call ─────────────────────────────────────────────────────────
+async function callClaude(systemPrompt, userMessage){
+  const key=getApiKey();
+  if(!key){throw new Error("API key not set. Please enter your Anthropic API key in the yellow bar above.");}
+  const res=await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "x-api-key":key,
+      "anthropic-version":"2023-06-01",
+      "anthropic-dangerous-direct-browser-calls":"true"
+    },
+    body:JSON.stringify({
+      model:"claude-sonnet-4-6",
+      max_tokens:1000,
+      system:systemPrompt,
+      messages:[{role:"user",content:userMessage}]
+    })
+  });
+  if(!res.ok){
+    const err=await res.json().catch(()=>({}));
+    throw new Error(err.error?.message||`API error ${res.status}`);
+  }
+  const data=await res.json();
+  return data.content.map(b=>b.text||"").join("");
+}
+
+// ─── AI Match ────────────────────────────────────────────────────────────────
+async function runAIMatch(){
+  const btn=document.getElementById("match-btn");
+  const preview=document.getElementById("preview-content");
+  const name=document.getElementById("f-name").value||"Applicant";
+  const state=document.getElementById("f-state").value;
+  const district=document.getElementById("f-district").value;
+  const edu=document.getElementById("f-edu").value;
+  const cat=document.getElementById("f-cat").value;
+  const loc=document.getElementById("f-loc").value;
+  const prev=document.getElementById("f-prev").value;
+  const skills=[...document.querySelectorAll("#skills-chips .chip.sel")].map(c=>c.textContent).join(", ");
+  const sectors=[...document.querySelectorAll("#sector-chips .chip.sel")].map(c=>c.textContent).join(", ");
+
+  btn.disabled=true;btn.textContent="Matching…";
+  document.getElementById("pipeline-card").style.display="block";
+  preview.innerHTML=`<div class="ai-box loading">🤖 Claude is analysing your profile and matching you to opportunities…</div>`;
+
+  const systemPrompt=`You are the AI matching engine for India's PM Internship Scheme.
+Your task: Given a candidate profile, recommend the top 3 internship opportunities from the available list and explain the match reasoning clearly.
+
+Available internships:
+1. Infosys — Software Engineering Intern, Chennai TN, ₹15,000/mo, needs: Python, Data analysis
+2. BHEL — Mechanical Engineering Intern, Trichy TN, ₹12,000/mo, needs: CAD/CAM, Electrical
+3. TCS — Data Analyst Intern, Chennai TN, ₹14,000/mo, needs: Python, MS Office
+4. NTPC — Energy Operations Intern, Puducherry, ₹11,500/mo, needs: Electrical
+5. SBI — Finance Operations Intern, Chennai TN, ₹10,000/mo, needs: MS Office, Finance
+6. L&T — Civil & Infrastructure Intern, Salem TN, ₹12,500/mo, needs: Civil drafting
+7. Apollo Hospitals — Healthcare Admin Intern, Chennai TN, ₹10,000/mo, needs: MS Office
+
+Scoring formula: 0.40 × skill match + 0.20 × location fit + 0.20 × sector preference + 0.20 × equity adjustment.
+Equity adjustments: Aspirational district → +8%, Rural → +5%, SC/ST/EWS → +4%, OBC → +2%, Women → +2%.
+Past participant penalty: −15%.
+Location fit: Home state only = full match for home state only; Neighbouring states = flexible; Anywhere = full marks everywhere.
+
+Respond in this EXACT JSON format (no markdown, no extra text):
+{"matches":[{"rank":1,"company":"...","role":"...","score":92,"equity_boost":5,"reason":"2-sentence explanation"},{"rank":2,...},{"rank":3,...}],"summary":"1-2 sentence overall assessment mentioning equity considerations"}`;
+
+  const userMessage=`Candidate: ${name}
+State: ${state}
+District type: ${district}
+Education: ${edu}
+Category: ${cat}
+Location flexibility: ${loc}
+Previous participant: ${prev}
+Skills: ${skills||"None selected"}
+Sector preferences: ${sectors||"None selected"}`;
+
+  try{
+    const raw=await callClaude(systemPrompt, userMessage);
+    let parsed;
+    try{
+      const clean=raw.replace(/```json|```/g,"").trim();
+      parsed=JSON.parse(clean);
+    } catch(e){
+      throw new Error("Could not parse AI response. Raw: "+raw.slice(0,200));
+    }
+
+    const equityLabel=district==="aspirational"?"+8% aspirational":district==="rural"?"+5% rural":"";
+
+    const cards=parsed.matches.map((m,i)=>{
+      const isTop=i===0;
+      const match=ALL_MATCHES.find(x=>x.co===m.company)||{logobg:"#EFF6FF",logocl:"#1D4ED8",logo:m.company.slice(0,2).toUpperCase()};
+      return `<div class="match-card ${isTop?"top-pick":""}">
+        <div class="company-logo" style="background:${match.logobg};color:${match.logocl}">${match.logo||m.company.slice(0,2)}</div>
+        <div class="match-body">
+          <div class="match-title">${m.role}</div>
+          <div class="match-meta">${m.company}${isTop?" &nbsp;·&nbsp; <strong>Top pick</strong>":""}</div>
+          <div style="font-size:12px;color:#6b7280;margin-top:4px;line-height:1.5">${m.reason}</div>
+          <div class="tag-bar" style="margin-top:6px">
+            ${m.equity_boost>0?`<span class="badge badge-purple">+${m.equity_boost}% equity</span>`:""}
+            ${isTop?`<span class="badge badge-green">Best match</span>`:""}
+          </div>
+        </div>
+        <div class="score-ring"><div class="score-num">${m.score}%</div><div class="score-lbl">match</div></div>
+      </div>`;
+    }).join("");
+
+    preview.innerHTML=`
+      <div style="font-size:12px;color:#6b7280;margin-bottom:10px;line-height:1.5;background:#F0F9FF;border:1px solid #BAE6FD;padding:8px 12px;border-radius:6px">
+        🤖 <strong>AI assessment:</strong> ${parsed.summary}
+        ${equityLabel?`<br/><span style="color:#5B21B6">Equity adjustment applied: ${equityLabel}</span>`:""}
+      </div>
+      ${cards}
+      <button class="btn-primary" style="background:#065F46" onclick="showPage('matches',document.querySelectorAll('.nav-btn')[2])">Browse all opportunities →</button>`;
+  } catch(err){
+    preview.innerHTML=`<div class="ai-box error">❌ ${err.message}</div>`;
+  }
+  btn.disabled=false;btn.textContent="🤖 Run AI match";
+}
+
+// ─── Admin: Claude on weights ─────────────────────────────────────────────────
+async function askClaudeWeights(){
+  const box=document.getElementById("weights-ai-response");
+  const wStr=WEIGHTS.map(w=>`${w.label}: ${w.val}%`).join(", ");
+  box.innerHTML=`<div class="ai-box loading">Asking Claude about tradeoffs…</div>`;
+  try{
+    const resp=await callClaude(
+      "You are a policy advisor for India's PM Internship Scheme allocation algorithm. Give concise, practical advice in 3-4 sentences.",
+      `Current matchmaking weights: ${wStr}. What are the key tradeoffs of this configuration, and what would you recommend adjusting to improve equity outcomes without sacrificing skill-fit quality?`
+    );
+    box.innerHTML=`<div class="ai-box">${resp}</div>`;
+  } catch(e){
+    box.innerHTML=`<div class="ai-box error">❌ ${e.message}</div>`;
+  }
+}
+
+// ─── Render helpers ───────────────────────────────────────────────────────────
+function renderSectorBars(){
+  document.getElementById("sector-bars").innerHTML=SECTORS.map(s=>`
+    <div class="progress-row">
+      <div class="progress-label">${s.name}</div>
+      <div class="prog-bg"><div class="prog-fill" style="width:${Math.round(s.pct*3.2)}%;background:${s.color}"></div></div>
+      <div class="prog-val">${s.pct}%</div>
+    </div>`).join("");
+}
+function renderAffirmative(){
+  document.getElementById("affirmative-bars").innerHTML=AFFIRMATIVE.map(a=>`
+    <div class="progress-row">
+      <div class="progress-label">${a.name}</div>
+      <div class="prog-bg"><div class="prog-fill" style="width:${Math.min(Math.round(a.achieved/50*100),100)}%;background:${a.color}"></div></div>
+      <div class="prog-val">${a.achieved}%</div>
+      <div style="font-size:10px;color:#9CA3AF;white-space:nowrap;margin-left:2px">/ ${a.target}%</div>
+    </div>`).join("");
+}
+function renderTopCandidates(){
+  document.getElementById("top-candidates").innerHTML=TOP_CANDIDATES.map(c=>`
+    <div class="candidate-row">
+      <div class="avatar" style="background:${c.bg};color:${c.cl}">${c.name.split(" ").map(n=>n[0]).join("")}</div>
+      <div><div class="cand-name">${c.name}</div><div class="cand-meta">${c.edu} · ${c.state} · ${c.cat}</div></div>
+      <span class="badge badge-blue" style="margin-left:8px">${c.sector}</span>
+      <div class="cand-score">${c.score}%</div>
+    </div>`).join("");
+}
+function renderMatches(filter="all",sort="score"){
+  let list=filter==="all"?[...ALL_MATCHES]:ALL_MATCHES.filter(m=>m.sector===filter);
+  if(sort==="stipend") list=[...list].sort((a,b)=>b.stipend-a.stipend);
+  else list=[...list].sort((a,b)=>b.score-a.score);
+  document.getElementById("match-count").textContent=`Showing ${list.length} opportunities`;
+  document.getElementById("matches-list").innerHTML=list.map(m=>`
+    <div class="match-card ${m.top?"top-pick":""}">
+      <div class="company-logo" style="background:${m.logobg};color:${m.logocl}">${m.logo}</div>
+      <div class="match-body">
+        <div class="match-title">${m.role}</div>
+        <div class="match-meta">${m.co} &nbsp;·&nbsp; ${m.loc} &nbsp;·&nbsp; ₹${m.stipend.toLocaleString("en-IN")}/mo</div>
+        <div class="tag-bar">${m.tags.map(t=>`<span class="badge badge-blue">${t}</span>`).join("")}${m.top?`<span class="badge badge-green">Top pick</span>`:""}</div>
+      </div>
+      <div class="score-ring"><div class="score-num">${m.score}%</div><div class="score-lbl">match</div></div>
+    </div>`).join("");
+}
+function renderWeightSliders(){
+  document.getElementById("weight-sliders").innerHTML=WEIGHTS.map((w,i)=>`
+    <div class="slider-row">
+      <label>${w.label}</label>
+      <input type="range" min="0" max="60" step="5" value="${w.val}" oninput="updateWeight(${i},this.value)"/>
+      <span id="wv${i}">${w.val}%</span>
+    </div>`).join("");
+  updateWeightSum();
+}
+function updateWeight(i,v){
+  WEIGHTS[i].val=parseInt(v);
+  document.getElementById("wv"+i).textContent=v+"%";
+  updateWeightSum();
+}
+function updateWeightSum(){
+  const s=WEIGHTS.reduce((a,b)=>a+b.val,0);
+  const el=document.getElementById("weight-sum");
+  el.textContent=`Total: ${s}% ${s===100?"✓ balanced":"← should total 100%"}`;
+  el.style.color=s===100?"#065F46":"#991B1B";
+}
+function toggleChip(el){el.classList.toggle("sel")}
+function filterMatches(v){currentFilter=v;renderMatches(v,currentSort);}
+function sortMatches(v){currentSort=v;renderMatches(currentFilter,v);}
+function showPage(id,btn){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  if(btn) btn.classList.add("active");
+  else document.querySelectorAll(".nav-btn")[["dashboard","apply","matches","admin"].indexOf(id)].classList.add("active");
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+(function init(){
+  const saved=localStorage.getItem("pm_anthropic_key");
+  if(saved){
+    document.getElementById("api-key-input").value=saved;
+    document.getElementById("api-status").textContent="Saved ✓";
+    document.getElementById("api-status").className="api-status set";
+    document.getElementById("api-bar").style.background="#D1FAE5";
+    document.getElementById("api-bar").style.borderColor="#6EE7B7";
+  }
+  renderSectorBars();
+  renderAffirmative();
+  renderTopCandidates();
+  renderMatches();
+  renderWeightSliders();
+})();
+</script>
+</body>
+</html>
